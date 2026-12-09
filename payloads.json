@@ -7,10 +7,10 @@
       "filename": "rd-downloader.elf",
       "url": "https://raw.githubusercontent.com/Fs0usa/rd-downloader/main/distribution/rd-downloader.elf",
       "description": "PS5 HTTP/HTTPS download queue with optional archive extraction.",
-      "version": "v1.1.2-beta.12",
-      "last_update": "2026-11-24",
+      "version": "v1.1.2-beta.13",
+      "last_update": "2026-12-09",
       "category": "Downloads",
-      "checksum": "71302c77dde166baac9b69d5e4f1020188a2806d8fc2dd9c80e48189c1dc9717"
+      "checksum": "cd25ede8daebdcd4c7390f4cdb2ed5f2aee37f0f4699ae3950f8bce9346b796c"
     }
   ]
 }

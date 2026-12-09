@@ -1,5 +1,10 @@
 # Changelog
 
+## Beta — 1.1.2-beta.13
+
+- Store the PS5 queue database in `/data/downloads`.
+- Let each new download target `/data/downloads` or a validated `/mnt/usbN/downloads` USB folder.
+
 ## Beta — 1.1.2-beta.12
 
 - Probe response headers when reviewing links so the dialog can display a server-provided filename and warn on HTML/error responses before the user starts.

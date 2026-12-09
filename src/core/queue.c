@@ -307,6 +307,16 @@ int rd_queue_add_batch_named_preferences(rd_queue *queue,
                                    const char (*filenames)[512], size_t count,
                                    int extract_after_download, int extract_nested_archives,
                                    const char *password) {
+    return rd_queue_add_batch_named_destination(queue, urls, filenames, count,
+        extract_after_download, extract_nested_archives, password,
+        RD_DEFAULT_DOWNLOAD_DIRECTORY);
+}
+
+int rd_queue_add_batch_named_destination(rd_queue *queue,
+                                   const char (*urls)[RD_MAX_URL_LENGTH],
+                                   const char (*filenames)[512], size_t count,
+                                   int extract_after_download, int extract_nested_archives,
+                                   const char *password, const char *destination) {
     rd_queue *candidate;
     size_t i;
     if (!queue || (!urls && count) || queue->count > RD_MAX_QUEUE_ITEMS ||
@@ -325,7 +335,10 @@ int rd_queue_add_batch_named_preferences(rd_queue *queue,
         item->state = RD_JOB_QUEUED;
         item->extract_after_download = !!extract_after_download;
         item->extract_nested_archives = !!extract_nested_archives;
-        snprintf(item->destination, sizeof(item->destination), "%s", RD_DEFAULT_DOWNLOAD_DIRECTORY);
+        if (!destination || !*destination || strlen(destination) >= sizeof(item->destination)) {
+            free(candidate); return -1;
+        }
+        snprintf(item->destination, sizeof(item->destination), "%s", destination);
         memcpy(item->url, urls[i], url_length + 1U);
         if (filenames && filenames[i][0]) {
             size_t name_length = strnlen(filenames[i], sizeof(item->filename));

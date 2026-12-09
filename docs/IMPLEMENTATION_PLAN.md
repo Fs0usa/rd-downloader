@@ -31,7 +31,7 @@ The original ZIP contained no usable Git history. The project is now under Git; 
 
 ## Phase 2 — local HTTP service, queue, and minimal dashboard (in progress)
 
-The dependency-free socket server serves `/`, `/api/health`, and the mobile queue UI. Linux mode binds to `127.0.0.1`; PS5 mode binds to `0.0.0.0:8090`. The user confirmed LAN access and an earlier queue file persisted across the prior build. The current queue file is versioned and migrated atomically from that earlier format. The PS5 state path is `/data/rd-downloader-queue.db`. The new UI adds links, displays state/progress/error, supports removal, and requires an explicit Start action.
+The dependency-free socket server serves `/`, `/api/health`, and the mobile queue UI. Linux mode binds to `127.0.0.1`; PS5 mode binds to `0.0.0.0:8090`. The user confirmed LAN access and an earlier queue file persisted across the prior build. The current queue file is versioned and migrated atomically from that earlier format. The PS5 state path is `/data/downloads/rd-downloader-queue.db`. The new UI adds links, displays state/progress/error, supports removal, and requires an explicit Start action.
 
 The v1.0.0 first major MVP release is tagged after user confirmation that HTTPS download and RAR extraction work on the PS5. The queue page has confirmation, immediate start, URL-derived filenames, cooperative pause/resume, retry, confirmed active-stop/removal, destination display and transfer-rate/ETA fields. RDQ6 records the legacy partial-file naming transition. WFM extraction passes host integration and an on-console RAR check. Range resume, Real-Debrid and configurable destinations remain incomplete.
 

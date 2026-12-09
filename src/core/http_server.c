@@ -235,7 +235,8 @@ static int parse_add_form(const char *body, size_t length, char *urls, size_t ur
                           char *names, size_t names_capacity,
                           char *extract, size_t extract_capacity,
                           char *nested, size_t nested_capacity,
-                          char *password, size_t password_capacity) {
+                          char *password, size_t password_capacity,
+                          char *destination, size_t destination_capacity) {
     size_t offset = 0;
     int have_urls = 0, have_names = 0, have_extract = 0, have_nested = 0, have_password = 0;
     while (offset < length) {
@@ -260,10 +261,24 @@ static int parse_add_form(const char *body, size_t length, char *urls, size_t ur
         } else if (strcmp(key, "password") == 0) {
             if (have_password++ || equal == end || decode_form_value(body + equal + 1, end - equal - 1,
                 password, password_capacity, 0) != 0) return -1;
+        } else if (strcmp(key, "destination") == 0) {
+            if (decode_form_value(body + equal + 1, end - equal - 1,
+                destination, destination_capacity, 0) != 0) return -1;
         } else return -1;
         offset = end + 1;
     }
     return have_urls && have_names && have_extract && have_nested && have_password ? 0 : -1;
+}
+
+static int valid_download_destination(const char *path) {
+    const char *p;
+    if (!path) return 0;
+    if (strcmp(path, RD_DEFAULT_DOWNLOAD_DIRECTORY) == 0) return 1;
+    if (strncmp(path, "/mnt/usb", 8) != 0) return 0;
+    p = path + 8;
+    if (!isdigit((unsigned char)*p)) return 0;
+    while (isdigit((unsigned char)*p)) ++p;
+    return strcmp(p, "/downloads") == 0;
 }
 
 static int json_escape(const char *input, char *output, size_t capacity) {
@@ -472,7 +487,7 @@ static int finish_removal(rd_queue_item *item, int delete_downloads) {
             struct stat st;
             int n;
             if (server_queue.related_files[i].item_id != item->id) continue;
-            n = snprintf(path, sizeof(path), "%s/%s", RD_DOWNLOAD_DIRECTORY,
+            n = snprintf(path, sizeof(path), "%s/%s", directory,
                          server_queue.related_files[i].filename);
             if (n < 0 || (size_t)n >= sizeof(path)) return -1;
             if (lstat(path, &st) == 0) {
@@ -513,7 +528,7 @@ static int finish_removal(rd_queue_item *item, int delete_downloads) {
                     struct stat st;
                     int n;
                     if (server_queue.related_files[i].item_id != sibling_ids[j]) continue;
-                    n = snprintf(path, sizeof(path), "%s/%s", RD_DOWNLOAD_DIRECTORY,
+                    n = snprintf(path, sizeof(path), "%s/%s", download_directory(sibling),
                                  server_queue.related_files[i].filename);
                     if (n < 0 || (size_t)n >= sizeof(path)) return -1;
                     if (lstat(path, &st) == 0) {
@@ -641,6 +656,7 @@ static unsigned int relative_path_hash(const char *path) {
 
 static int move_extracted_archives(rd_extraction_context *context,
                                    const char *destination,
+                                   const char *download_destination,
                                    rd_nested_job *jobs, size_t *job_count,
                                    unsigned int depth,
                                    char *warning, size_t warning_capacity) {
@@ -677,7 +693,7 @@ static int move_extracted_archives(rd_extraction_context *context,
                      relative_path_hash(group_path) ^ context->source_scope_hash,
                      safe_base);
         if (n < 0 || (size_t)n >= sizeof(filename)) { ++failed; continue; }
-        n = snprintf(target, sizeof(target), "%s/%s", RD_DOWNLOAD_DIRECTORY, filename);
+        n = snprintf(target, sizeof(target), "%s/%s", download_destination, filename);
         if (n < 0 || (size_t)n >= sizeof(target)) { ++failed; continue; }
         pthread_mutex_lock(&queue_mutex);
         known = rd_queue_has_related_file(&server_queue, context->id, filename);
@@ -1026,6 +1042,7 @@ static void *download_worker(void *unused) {
                 promote_extracted_packages(&extraction_progress, extraction_destination,
                                            package_warning, sizeof(package_warning));
                 if (move_extracted_archives(&extraction_progress, extraction_destination,
+                        destination,
                         extract_nested ? nested_jobs : NULL,
                         extract_nested ? &nested_job_count : NULL, 0,
                         nested_warning, sizeof(nested_warning)) != 0 && result == 0)
@@ -1048,6 +1065,7 @@ static void *download_worker(void *unused) {
                     if (child_warning[0] && !package_warning[0])
                         snprintf(package_warning, sizeof(package_warning), "%s", child_warning);
                     if (move_extracted_archives(&child_progress, extraction_destination,
+                            destination,
                             nested_jobs, &nested_job_count, job.depth,
                             nested_warning, sizeof(nested_warning)) != 0)
                         nested_failures++;
@@ -1056,6 +1074,7 @@ static void *download_worker(void *unused) {
                     rd_log_write("ERROR", "nested archive extraction failed id=%lu file=%s error=%s",
                                  id, job.path, child_error);
                     if (move_extracted_archives(&child_progress, extraction_destination,
+                            destination,
                             NULL, NULL, job.depth, nested_warning,
                             sizeof(nested_warning)) != 0)
                         nested_failures++;
@@ -1339,6 +1358,7 @@ static void handle_client(int fd) {
             char urls[4][RD_MAX_URL_LENGTH];
             char names[4][512] = {{0}};
             char password[RD_PASSWORD_HEADER_MAX] = "";
+            char destination[512] = RD_DEFAULT_DOWNLOAD_DIRECTORY;
             char extract_setting[8] = "1";
             char nested_setting[8] = "0";
             char url_batch[RD_HTTP_MAX_BODY + 1U];
@@ -1382,7 +1402,8 @@ static void handle_client(int fd) {
                 if (parse_add_form(request + body_offset, body_length, url_batch, sizeof(url_batch),
                                    name_batch, sizeof(name_batch),
                                    extract_setting, sizeof(extract_setting), nested_setting,
-                                   sizeof(nested_setting), password, sizeof(password)) != 0) {
+                                   sizeof(nested_setting), password, sizeof(password),
+                                   destination, sizeof(destination)) != 0) {
                     static const char error_body[] = "invalid add form\n";
                     (void)send_response(fd, 400, "Bad Request", "text/plain; charset=utf-8",
                                         error_body, sizeof(error_body) - 1U);
@@ -1405,6 +1426,12 @@ static void handle_client(int fd) {
             }
             if (strcmp(nested_setting, "0") != 0 && strcmp(nested_setting, "1") != 0) {
                 static const char error_body[] = "invalid nested extraction option\n";
+                (void)send_response(fd, 400, "Bad Request", "text/plain; charset=utf-8",
+                                    error_body, sizeof(error_body) - 1U);
+                return;
+            }
+            if (!valid_download_destination(destination)) {
+                static const char error_body[] = "download destination must be /data/downloads or /mnt/usbN/downloads\n";
                 (void)send_response(fd, 400, "Bad Request", "text/plain; charset=utf-8",
                                     error_body, sizeof(error_body) - 1U);
                 return;
@@ -1438,11 +1465,11 @@ static void handle_client(int fd) {
             } else {
                 int add_result;
                 pthread_mutex_lock(&queue_mutex);
-                add_result = rd_queue_add_batch_named_preferences(&server_queue,
+                add_result = rd_queue_add_batch_named_destination(&server_queue,
                     (const char (*)[RD_MAX_URL_LENGTH])urls,
                     form_request ? (const char (*)[512])names : NULL, (size_t)count,
                     extract_enabled, extract_enabled && strcmp(nested_setting, "1") == 0,
-                    password);
+                    password, destination);
                 if (add_result >= 0) {
                     download_requested = 1;
                     pthread_cond_signal(&worker_condition);
@@ -1644,7 +1671,7 @@ int rd_http_server_run(const char *bind_address, unsigned short port) {
 #ifdef RD_HOST_BUILD
     queue_ready = rd_queue_init(&server_queue, "/tmp/rd-downloader-host-queue.db") == 0;
 #else
-    queue_ready = rd_queue_init(&server_queue, "/data/rd-downloader-queue.db") == 0;
+    queue_ready = rd_queue_init(&server_queue, "/data/downloads/rd-downloader-queue.db") == 0;
 #endif
     download_directory_ready = queue_ready && prepare_download_directories() == 0;
     if (download_directory_ready) {

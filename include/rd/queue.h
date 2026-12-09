@@ -5,7 +5,7 @@
 #define RD_MAX_URL_LENGTH 4096U
 #define RD_MAX_QUEUE_ITEMS 64U
 #define RD_MAX_RELATED_FILES 256U
-#define RD_DEFAULT_DOWNLOAD_DIRECTORY "/data/homebrew/downloads"
+#define RD_DEFAULT_DOWNLOAD_DIRECTORY "/data/downloads"
 #define RD_DEFAULT_EXTRACTION_DIRECTORY "/data/homebrew"
 #define RD_MAX_PASSWORD_LENGTH 256U
 
@@ -88,6 +88,11 @@ int rd_queue_add_batch_named_preferences(rd_queue *queue,
                                    const char (*filenames)[512], size_t count,
                                    int extract_after_download, int extract_nested_archives,
                                    const char *password);
+int rd_queue_add_batch_named_destination(rd_queue *queue,
+                                   const char (*urls)[RD_MAX_URL_LENGTH],
+                                   const char (*filenames)[512], size_t count,
+                                   int extract_after_download, int extract_nested_archives,
+                                   const char *password, const char *destination);
 int rd_queue_record_related_file(rd_queue *queue, unsigned long item_id,
                                  const char *filename);
 int rd_queue_set_filename(rd_queue *queue, unsigned long item_id, const char *filename);
