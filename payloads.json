@@ -11,6 +11,17 @@
       "last_update": "2026-12-09",
       "category": "Downloads",
       "checksum": "cd25ede8daebdcd4c7390f4cdb2ed5f2aee37f0f4699ae3950f8bce9346b796c"
+    },
+    {
+      "name": "Garlic SaveMgr",
+      "id": "garlic-savemgr",
+      "filename": "garlic-savemgr.elf",
+      "url": "https://raw.githubusercontent.com/Fs0usa/garlic-savemgr/main/distribution/garlic-savemgr.elf",
+      "description": "PS5 save manager for browsing, importing, exporting, decrypting and encrypting saves.",
+      "version": "v2.0.4-user-scoped",
+      "last_update": "2026-12-14",
+      "category": "Save Management",
+      "checksum": "a2862a0aa335bf877d3ba6b3d0de5a87793f6f5f6d2e27cd11563f8466379f41"
     }
   ]
 }
