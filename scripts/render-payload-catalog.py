@@ -54,7 +54,16 @@ catalog = {
             "last_update": date.today().isoformat(),
             "category": "Downloads",
             "checksum": digest.lower(),
-        }
+        },
+        # Built and released by its own repository; always fetch its latest release.
+        {
+            "name": "PManager",
+            "id": "pmanager",
+            "filename": "pmanager.elf",
+            "url": "https://github.com/Fs0usa/garlic-savemgr/releases/latest/download/pmanager.elf",
+            "description": "PS5 save manager with backups and a home page for your payloads. Web UI on port 8082.",
+            "category": "Save Management",
+        },
     ],
 }
 Path(args.output).write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
